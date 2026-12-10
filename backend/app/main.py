@@ -1,7 +1,9 @@
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from app.services.ai_analyzer import analyze_notice
+from app.services.chat_service import ask_notice
 from app.services.pdf_extractor import extract_text_from_pdf
 
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
@@ -14,6 +16,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+class ChatRequest(BaseModel):
+    notice_text: str
+    question: str
 
 
 @app.get("/api/health")
@@ -46,3 +53,16 @@ async def upload_notice(file: UploadFile = File(...)):
         "text": text,
         "analysis": analysis,
     }
+
+
+@app.post("/api/chat")
+def chat(request: ChatRequest):
+    if not request.question.strip():
+        raise HTTPException(status_code=400, detail="Please enter a question.")
+
+    try:
+        answer = ask_notice(request.notice_text, request.question)
+    except Exception as error:
+        raise HTTPException(status_code=502, detail=f"Chat failed: {error}")
+
+    return {"answer": answer}

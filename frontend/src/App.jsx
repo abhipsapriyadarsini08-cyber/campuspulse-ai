@@ -1,25 +1,55 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Activity } from 'lucide-react'
+import Chat from './components/Chat'
 import './App.css'
 
 function App() {
-  const [status, setStatus] = useState('Checking backend...')
+  const [notice, setNotice] = useState(null)
+  const [error, setError] = useState('')
 
-  useEffect(() => {
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then((data) => setStatus(`Backend connected: ${data.status}`))
-      .catch(() => setStatus('Backend not reachable. Is it running on port 8000?'))
-  }, [])
+  async function handleUpload(event) {
+    const file = event.target.files[0]
+    if (!file) return
+
+    setError('')
+    setNotice(null)
+
+    const formData = new FormData()
+    formData.append('file', file)
+
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', body: formData })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.detail || 'Upload failed.')
+        return
+      }
+      setNotice(data)
+    } catch {
+      setError('Backend not reachable. Is it running on port 8000?')
+    }
+  }
 
   return (
     <main className="app">
       <h1>CampusPulse AI</h1>
       <p className="tagline">Your college notices, understood in seconds.</p>
-      <div className="status">
+
+      <label className="upload">
         <Activity size={18} />
-        <span>{status}</span>
-      </div>
+        <span>{notice ? 'Upload another PDF' : 'Upload a college notice (PDF)'}</span>
+        <input type="file" accept="application/pdf" onChange={handleUpload} hidden />
+      </label>
+
+      {error && <p className="error">{error}</p>}
+
+      {notice && (
+        <section className="results">
+          <h2>{notice.filename}</h2>
+          <p>{notice.analysis.summary}</p>
+          <Chat noticeText={notice.text} />
+        </section>
+      )}
     </main>
   )
 }
