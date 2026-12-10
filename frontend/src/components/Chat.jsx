@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API_BASE } from '../config'
 
 function Chat({ noticeText }) {
   const [question, setQuestion] = useState('')
@@ -15,7 +16,7 @@ function Chat({ noticeText }) {
     setLoading(true)
 
     try {
-      const res = await fetch('/api/chat', {
+      const res = await fetch(`${API_BASE}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ notice_text: noticeText, question: trimmed }),

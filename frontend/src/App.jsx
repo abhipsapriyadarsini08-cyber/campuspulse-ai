@@ -3,6 +3,7 @@ import { Upload } from 'lucide-react'
 import Chat from './components/Chat'
 import ResultCards from './components/ResultCards'
 import './App.css'
+import { API_BASE } from './config'
 
 function App() {
   const [notice, setNotice] = useState(null)
@@ -21,7 +22,7 @@ function App() {
     formData.append('file', file)
 
     try {
-      const res = await fetch('/api/upload', { method: 'POST', body: formData })
+     const res = await fetch(`${API_BASE}/api/upload`, { method: 'POST', body: formData })
       const data = await res.json()
       if (!res.ok) {
         setError(data.detail || 'Upload failed.')
